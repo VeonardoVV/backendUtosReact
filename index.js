@@ -29,12 +29,35 @@ app.get("/", (req, res) => {
   res.send("API funcionando 🚀");
 });
 
+/* 🔥 LISTAR PRODUCTOS (con JOIN a categorías) */
 app.get("/productos", async (req, res) => {
-  const { data, error } = await supabase.from(TABLE).select("*");
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select(`
+      id,
+      nombre,
+      precio,
+      stock,
+      fecha,
+      categorias ( nombre )
+    `);
+
   if (error) return res.status(500).json({ error });
-  res.json(data);
+
+  // formatear respuesta para frontend
+  const result = data.map(p => ({
+    id: p.id,
+    nombre: p.nombre,
+    precio: p.precio,
+    stock: p.stock,
+    fecha: p.fecha,
+    categoria: p.categorias?.nombre || "Sin categoría"
+  }));
+
+  res.json(result);
 });
 
+/* 🔥 OBTENER PRODUCTO POR ID */
 app.get("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
     .from(TABLE)
@@ -46,6 +69,7 @@ app.get("/productos/:id", async (req, res) => {
   res.json(data);
 });
 
+/* 🔥 CREAR PRODUCTO */
 app.post("/productos", async (req, res) => {
   const { data, error } = await supabase
     .from(TABLE)
@@ -55,6 +79,7 @@ app.post("/productos", async (req, res) => {
   res.json(data);
 });
 
+/* 🔥 ACTUALIZAR PRODUCTO */
 app.put("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
     .from(TABLE)
@@ -65,6 +90,7 @@ app.put("/productos/:id", async (req, res) => {
   res.json(data);
 });
 
+/* 🔥 ELIMINAR PRODUCTO */
 app.delete("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
     .from(TABLE)
@@ -72,13 +98,13 @@ app.delete("/productos/:id", async (req, res) => {
     .eq("id", req.params.id);
 
   if (error) return res.status(500).json({ error });
+
   res.json({ message: "Producto eliminado", data });
 });
 
 /* =========================
    START
 ========================= */
-
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en puerto ${PORT}`);
 });
