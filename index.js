@@ -1,4 +1,4 @@
-const express = require("express");
+import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
@@ -12,7 +12,7 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 
 /* =========================
-   SUPABASE DIRECTO AQUÍ
+   SUPABASE
 ========================= */
 const supabase = createClient(
   "https://nwnyargnsnfsmoiewwqk.supabase.co",
@@ -78,6 +78,7 @@ app.delete("/productos/:id", async (req, res) => {
 /* =========================
    START
 ========================= */
+
 app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`Servidor corriendo en puerto ${PORT}`);
 });
