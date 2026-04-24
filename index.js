@@ -20,15 +20,28 @@ const supabase = createClient(
 );
 
 /* =========================
-   RUTAS
+   HOME
 ========================= */
-
 app.get("/", (req, res) => {
   res.send("API funcionando 🚀");
 });
 
 /* =========================
-   LISTAR PRODUCTOS (JOIN CATEGORIAS)
+   🔥 CATEGORÍAS (NUEVO)
+========================= */
+app.get("/categorias", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categorias")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+
+  res.json(data);
+});
+
+/* =========================
+   🔥 PRODUCTOS (JOIN CATEGORÍA)
 ========================= */
 app.get("/productos", async (req, res) => {
   const { data, error } = await supabase
@@ -57,7 +70,7 @@ app.get("/productos", async (req, res) => {
 });
 
 /* =========================
-   OBTENER PRODUCTO POR ID
+   PRODUCTO POR ID
 ========================= */
 app.get("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
@@ -76,7 +89,7 @@ app.get("/productos/:id", async (req, res) => {
 
   if (error) return res.status(500).json({ error });
 
-  const result = {
+  res.json({
     id: data.id,
     nombre: data.nombre,
     precio: data.precio,
@@ -84,9 +97,7 @@ app.get("/productos/:id", async (req, res) => {
     fecha: data.fecha,
     categoria_id: data.categoria_id,
     categoria: data.categorias?.nombre || ""
-  };
-
-  res.json(result);
+  });
 });
 
 /* =========================
