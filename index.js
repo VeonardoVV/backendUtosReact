@@ -19,8 +19,6 @@ const supabase = createClient(
   "sb_publishable_qHMWePeCnxoRvPef3lYA2g_xp_Rg9Yz"
 );
 
-const TABLE = "productos";
-
 /* =========================
    RUTAS
 ========================= */
@@ -29,22 +27,23 @@ app.get("/", (req, res) => {
   res.send("API funcionando 🚀");
 });
 
-/* 🔥 LISTAR PRODUCTOS (con JOIN a categorías) */
+/* =========================
+   LISTAR PRODUCTOS (JOIN CATEGORIAS)
+========================= */
 app.get("/productos", async (req, res) => {
   const { data, error } = await supabase
-    .from(TABLE)
+    .from("productos")
     .select(`
       id,
       nombre,
       precio,
       stock,
       fecha,
-      categorias ( nombre )
+      categorias:categoria_id ( nombre )
     `);
 
   if (error) return res.status(500).json({ error });
 
-  // formatear respuesta para frontend
   const result = data.map(p => ({
     id: p.id,
     nombre: p.nombre,
@@ -57,49 +56,83 @@ app.get("/productos", async (req, res) => {
   res.json(result);
 });
 
-/* 🔥 OBTENER PRODUCTO POR ID */
+/* =========================
+   OBTENER PRODUCTO POR ID
+========================= */
 app.get("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from(TABLE)
-    .select("*")
+    .from("productos")
+    .select(`
+      id,
+      nombre,
+      precio,
+      stock,
+      fecha,
+      categoria_id,
+      categorias:categoria_id ( nombre )
+    `)
     .eq("id", req.params.id)
     .single();
 
   if (error) return res.status(500).json({ error });
-  res.json(data);
+
+  const result = {
+    id: data.id,
+    nombre: data.nombre,
+    precio: data.precio,
+    stock: data.stock,
+    fecha: data.fecha,
+    categoria_id: data.categoria_id,
+    categoria: data.categorias?.nombre || ""
+  };
+
+  res.json(result);
 });
 
-/* 🔥 CREAR PRODUCTO */
+/* =========================
+   CREAR PRODUCTO
+========================= */
 app.post("/productos", async (req, res) => {
   const { data, error } = await supabase
-    .from(TABLE)
-    .insert([req.body]);
+    .from("productos")
+    .insert([req.body])
+    .select();
 
   if (error) return res.status(500).json({ error });
+
   res.json(data);
 });
 
-/* 🔥 ACTUALIZAR PRODUCTO */
+/* =========================
+   ACTUALIZAR PRODUCTO
+========================= */
 app.put("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from(TABLE)
+    .from("productos")
     .update(req.body)
-    .eq("id", req.params.id);
+    .eq("id", req.params.id)
+    .select();
 
   if (error) return res.status(500).json({ error });
+
   res.json(data);
 });
 
-/* 🔥 ELIMINAR PRODUCTO */
+/* =========================
+   ELIMINAR PRODUCTO
+========================= */
 app.delete("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from(TABLE)
+    .from("productos")
     .delete()
     .eq("id", req.params.id);
 
   if (error) return res.status(500).json({ error });
 
-  res.json({ message: "Producto eliminado", data });
+  res.json({
+    message: "Producto eliminado",
+    data
+  });
 });
 
 /* =========================
