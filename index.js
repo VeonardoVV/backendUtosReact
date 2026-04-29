@@ -3,21 +3,14 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 
+import { supabase } from "./conexion.js";
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PORT = process.env.PORT || 3000;
-
-/* =========================
-   SUPABASE
-========================= */
-const supabase = createClient(
-  "https://nwnyargnsnfsmoiewwqk.supabase.co",
-  "sb_publishable_qHMWePeCnxoRvPef3lYA2g_xp_Rg9Yz"
-);
+const PORT = process.env.PORT || 3001;
 
 /* =========================
    HOME
@@ -27,11 +20,11 @@ app.get("/", (req, res) => {
 });
 
 /* =========================
-   🔥 CATEGORÍAS (NUEVO)
+   🔥 CATEGORÍAS
 ========================= */
 app.get("/categorias", async (req, res) => {
   const { data, error } = await supabase
-    .from("categorias")
+    .from("categoriasutos")
     .select("*")
     .order("id", { ascending: true });
 
@@ -41,29 +34,59 @@ app.get("/categorias", async (req, res) => {
 });
 
 /* =========================
-   🔥 PRODUCTOS (JOIN CATEGORÍA)
+   🔥 PROVEEDORES
+========================= */
+app.get("/proveedores", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+
+  res.json(data);
+});
+
+/* =========================
+   🔥 CLIENTES
+========================= */
+app.get("/clientes", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+
+  res.json(data);
+});
+
+/* =========================
+   🔥 PRODUCTOS (JOIN)
 ========================= */
 app.get("/productos", async (req, res) => {
   const { data, error } = await supabase
-    .from("productos")
+    .from("productosutos")
     .select(`
       id,
-      nombre,
+      descripcion,
       precio,
       stock,
-      fecha,
-      categorias:categoria_id ( nombre )
+      id_categoria,
+      id_proveedor,
+      categoriasutos:id_categoria ( descripcion ),
+      proveedoresutos:id_proveedor ( razonsocial )
     `);
 
   if (error) return res.status(500).json({ error });
 
   const result = data.map(p => ({
     id: p.id,
-    nombre: p.nombre,
+    descripcion: p.descripcion,
     precio: p.precio,
     stock: p.stock,
-    fecha: p.fecha,
-    categoria: p.categorias?.nombre || "Sin categoría"
+    categoria: p.categoriasutos?.descripcion || "Sin categoría",
+    proveedor: p.proveedoresutos?.razonsocial || "Sin proveedor"
   }));
 
   res.json(result);
@@ -74,15 +97,16 @@ app.get("/productos", async (req, res) => {
 ========================= */
 app.get("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from("productos")
+    .from("productosutos")
     .select(`
       id,
-      nombre,
+      descripcion,
       precio,
       stock,
-      fecha,
-      categoria_id,
-      categorias:categoria_id ( nombre )
+      id_categoria,
+      id_proveedor,
+      categoriasutos:id_categoria ( descripcion ),
+      proveedoresutos:id_proveedor ( razonsocial )
     `)
     .eq("id", req.params.id)
     .single();
@@ -91,12 +115,13 @@ app.get("/productos/:id", async (req, res) => {
 
   res.json({
     id: data.id,
-    nombre: data.nombre,
+    descripcion: data.descripcion,
     precio: data.precio,
     stock: data.stock,
-    fecha: data.fecha,
-    categoria_id: data.categoria_id,
-    categoria: data.categorias?.nombre || ""
+    id_categoria: data.id_categoria,
+    id_proveedor: data.id_proveedor,
+    categoria: data.categoriasutos?.descripcion || "",
+    proveedor: data.proveedoresutos?.razonsocial || ""
   });
 });
 
@@ -105,7 +130,7 @@ app.get("/productos/:id", async (req, res) => {
 ========================= */
 app.post("/productos", async (req, res) => {
   const { data, error } = await supabase
-    .from("productos")
+    .from("productosutos")
     .insert([req.body])
     .select();
 
@@ -119,7 +144,7 @@ app.post("/productos", async (req, res) => {
 ========================= */
 app.put("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from("productos")
+    .from("productosutos")
     .update(req.body)
     .eq("id", req.params.id)
     .select();
@@ -134,7 +159,7 @@ app.put("/productos/:id", async (req, res) => {
 ========================= */
 app.delete("/productos/:id", async (req, res) => {
   const { data, error } = await supabase
-    .from("productos")
+    .from("productosutos")
     .delete()
     .eq("id", req.params.id);
 
@@ -144,6 +169,173 @@ app.delete("/productos/:id", async (req, res) => {
     message: "Producto eliminado",
     data
   });
+});
+
+/* =========================
+   🔥 CATEGORÍAS - CRUD COMPLETO
+========================= */
+app.get("/categorias", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categoriasutos")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.get("/categorias/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categoriasutos")
+    .select("*")
+    .eq("id", req.params.id)
+    .single();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.post("/categorias", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categoriasutos")
+    .insert([req.body])
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.put("/categorias/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categoriasutos")
+    .update(req.body)
+    .eq("id", req.params.id)
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.delete("/categorias/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("categoriasutos")
+    .delete()
+    .eq("id", req.params.id);
+
+  if (error) return res.status(500).json({ error });
+  res.json({ message: "Categoría eliminada", data });
+});
+
+
+/* =========================
+   🔥 PROVEEDORES - CRUD COMPLETO
+========================= */
+app.get("/proveedores", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.get("/proveedores/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .select("*")
+    .eq("id", req.params.id)
+    .single();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.post("/proveedores", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .insert([req.body])
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.put("/proveedores/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .update(req.body)
+    .eq("id", req.params.id)
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.delete("/proveedores/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("proveedoresutos")
+    .delete()
+    .eq("id", req.params.id);
+
+  if (error) return res.status(500).json({ error });
+  res.json({ message: "Proveedor eliminado", data });
+});
+
+
+/* =========================
+   🔥 CLIENTES - CRUD COMPLETO
+========================= */
+app.get("/clientes", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.get("/clientes/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .select("*")
+    .eq("id", req.params.id)
+    .single();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.post("/clientes", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .insert([req.body])
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.put("/clientes/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .update(req.body)
+    .eq("id", req.params.id)
+    .select();
+
+  if (error) return res.status(500).json({ error });
+  res.json(data);
+});
+
+app.delete("/clientes/:id", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clientesutos")
+    .delete()
+    .eq("id", req.params.id);
+
+  if (error) return res.status(500).json({ error });
+  res.json({ message: "Cliente eliminado", data });
 });
 
 /* =========================

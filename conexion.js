@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
 
-dotenv.config();
-
+/* =========================
+   SUPABASE CONEXIÓN
+========================= */
 export const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_KEY
+  "https://nwnyargnsnfsmoiewwqk.supabase.co",
+  "sb_publishable_qHMWePeCnxoRvPef3lYA2g_xp_Rg9Yz"
 );
